@@ -1,0 +1,19 @@
+# start with: docker compose up -d
+services:
+  silo:
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    container_name: silo
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    environment:
+      MINIO_ROOT_USER: siloadmin
+      MINIO_ROOT_PASSWORD: siloadmin
+    volumes:
+      - silo-data:/data
+    healthcheck:
+      # ready checks HTTP listener + KMS/etcd; verify signed S3 I/O before dependent workloads
+      test: ["CMD", "silo", "healthcheck", "ready"]
+      interval: 30s
+volumes:
+  silo-data:

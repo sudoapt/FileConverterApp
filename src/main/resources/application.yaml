@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: FileConverterApp
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}  # env-переменная, дефолт после ":"
+    access-key: ${MINIO_ACCESS_KEY:siloadmin}
+    secret-key: ${MINIO_SECRET_KEY:siloadmin}
