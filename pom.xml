@@ -27,8 +27,9 @@
         <url/>
     </scm>
     <properties>
-        <java.version>27</java.version>
+        <java.version>26.0.2</java.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <okhttp3.version>5.5.1</okhttp3.version>
     </properties>
     <dependencies>
         <dependency>
@@ -39,16 +40,21 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-vector-store-s3</artifactId>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>org.springframework.ai</groupId>-->
+<!--            <artifactId>spring-ai-starter-vector-store-s3</artifactId>-->
+<!--        </dependency>-->
 
 		<dependency>
 			<groupId>io.minio</groupId>
 			<artifactId>minio</artifactId>
 			<version>9.0.4</version>
 		</dependency>
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.5.1</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-docker-compose</artifactId>
