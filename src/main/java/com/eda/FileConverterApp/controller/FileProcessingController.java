@@ -1,6 +1,7 @@
 package com.eda.FileConverterApp.controller;
 
-import com.eda.FileConverterApp.minio.FileProcessingService;
+import com.eda.FileConverterApp.minio.service.FileDownloadingService;
+import com.eda.FileConverterApp.minio.service.FileUploadingService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,32 +17,32 @@ import java.util.Map;
 @RequestMapping("/api/files")
 @AllArgsConstructor
 public class FileProcessingController {
-    private final FileProcessingService fileProcessingService;
+    private final FileUploadingService fileUploadingService;
+    private final FileDownloadingService fileDownloadingService;
 
     @PostMapping("/fetch")
     public ResponseEntity<String> fetchToDisk(
-            @RequestParam String bucket,
-            @RequestParam String key,
+            @RequestParam String presignedUrl,
             @RequestParam(
                     defaultValue =
                             "/home/nomad/Downloads/FileConverterApp/src/main/resources/data/fromS3"
             ) String path) throws Exception {
-        String destination = path + "/" + key;
-        fileProcessingService.downloadFromS3(key, bucket, destination);
 
-        return ResponseEntity.ok("Saved to " + destination);
+        fileDownloadingService.downloadFromS3(presignedUrl);
+
+        return ResponseEntity.ok("Saved to " + path);
     }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadToS3(
             @RequestParam ("file")MultipartFile file,
-            @RequestParam String bucket
+            @RequestParam (value = "bucketName", defaultValue = "fileconverter") String bucketName
     ) {
         try {
-            String fileName = fileProcessingService.uploadToS3(file, bucket);
+            String presignedUrl = fileUploadingService.uploadToS3AndPublish(file, bucketName);
             return ResponseEntity.ok(Map.of(
                     "message", "File uploaded successfully",
-                    "fileName", fileName
+                    "url", presignedUrl
             ));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of(

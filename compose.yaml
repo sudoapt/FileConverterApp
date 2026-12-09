@@ -1,5 +1,9 @@
 # start with: docker compose up -d
 services:
+  kafka:
+    image: apache/kafka:latest
+    ports:
+      - "9092:9092"
   silo:
     image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: silo
@@ -17,3 +21,4 @@ services:
       interval: 30s
 volumes:
   silo-data:
+
