@@ -21,7 +21,7 @@ public class PresignedDownloadUrl {
                         .method(Http.Method.GET)
                         .bucket(bucket)
                         .object(key)
-                        .expiry(1, TimeUnit.DAYS)
+                        .expiry(10, TimeUnit.DAYS)
                         .build());
     }
 }
