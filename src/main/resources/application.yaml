@@ -22,8 +22,8 @@ spring:
 
 app:
   storage:
-    rawfiles-dir: /home/nomad/Downloads/FileConverterApp/src/main/resources/data/fromS3
-    cookedfiles-dir: /home/nomad/Downloads/FileConverterApp/src/main/resources/data/toS3
+    rawfiles-dir: /home/nomad/Dev/data/fromS3
+    cookedfiles-dir: /home/nomad/Dev/data/toS3
   kafka:
     topics:
       file-uploads: rawFileS3Locations

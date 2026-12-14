@@ -1,6 +1,6 @@
 package com.eda.FileConverterApp.controller;
 
-import com.eda.FileConverterApp.minio.service.FileDownloadingService;
+import com.eda.FileConverterApp.minio.service.FileProcessingManager;
 import com.eda.FileConverterApp.minio.service.FileUploadingService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.MediaType;
@@ -18,17 +18,17 @@ import java.util.Map;
 @AllArgsConstructor
 public class FileProcessingController {
     private final FileUploadingService fileUploadingService;
-    private final FileDownloadingService fileDownloadingService;
+    private final FileProcessingManager fileProcessingManager;
 
     @PostMapping("/fetch")
     public ResponseEntity<String> fetchToDisk(
             @RequestParam String presignedUrl,
             @RequestParam(
                     defaultValue =
-                            "/home/nomad/Downloads/FileConverterApp/src/main/resources/data/fromS3"
+                            "/home/nomad/Dev/data/fromS3"
             ) String path) throws Exception {
 
-        fileDownloadingService.downloadFromS3(presignedUrl);
+        fileProcessingManager.downloadFromS3(presignedUrl);
 
         return ResponseEntity.ok("Saved to " + path);
     }
@@ -39,7 +39,7 @@ public class FileProcessingController {
             @RequestParam (value = "bucketName", defaultValue = "fileconverter") String bucketName
     ) {
         try {
-            String presignedUrl = fileUploadingService.uploadToS3AndPublish(file, bucketName);
+            String presignedUrl = fileUploadingService.uploadToS3(file, bucketName);
             return ResponseEntity.ok(Map.of(
                     "message", "File uploaded successfully",
                     "url", presignedUrl
