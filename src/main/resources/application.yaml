@@ -1,7 +1,36 @@
 spring:
   application:
     name: FileConverterApp
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+        show-sql: true
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/file-converter
+    username: postgres
+    password: postgres
   minio:
     endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}  # env-переменная, дефолт после ":"
     access-key: ${MINIO_ACCESS_KEY:siloadmin}
     secret-key: ${MINIO_SECRET_KEY:siloadmin}
+    bucket: fileconverter
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      auto-offset-reset: earliest
+
+app:
+  storage:
+    rawfiles-dir: /home/nomad/Dev/data/fromS3
+    cookedfiles-dir: /home/nomad/Dev/data/toS3
+  kafka:
+    topics:
+      file-uploads: rawFileS3Locations
+      convertedUrls: cookedFileS3Locations
+
+logging:
+  level:
+    org.hibernate.sql: debug
+    org.hibernate.orm.jdbc.bind: trace
