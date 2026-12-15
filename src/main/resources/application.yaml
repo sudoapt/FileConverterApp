@@ -15,6 +15,7 @@ spring:
     endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}  # env-переменная, дефолт после ":"
     access-key: ${MINIO_ACCESS_KEY:siloadmin}
     secret-key: ${MINIO_SECRET_KEY:siloadmin}
+    bucket: fileconverter
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
@@ -27,7 +28,7 @@ app:
   kafka:
     topics:
       file-uploads: rawFileS3Locations
-      file-downloads: cookedFileS3Locations
+      convertedUrls: cookedFileS3Locations
 
 logging:
   level:

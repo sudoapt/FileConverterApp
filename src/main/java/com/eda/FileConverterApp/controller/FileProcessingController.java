@@ -12,44 +12,24 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/files")
 @AllArgsConstructor
 public class FileProcessingController {
-    private final FileUploadingService fileUploadingService;
+
     private final FileProcessingManager fileProcessingManager;
 
-    @PostMapping("/fetch")
-    public ResponseEntity<String> fetchToDisk(
-            @RequestParam String presignedUrl,
-            @RequestParam(
-                    defaultValue =
-                            "/home/nomad/Dev/data/fromS3"
-            ) String path) throws Exception {
+    @PostMapping("/convert")
+    public ResponseEntity<String> fetchConvertAndUpload(
+            @RequestParam String presignedUrl) throws Exception {
 
-        fileProcessingManager.downloadFromS3(presignedUrl);
+        UUID fileUuid = fileProcessingManager.convertingProcessPipeline(presignedUrl);
 
-        return ResponseEntity.ok("Saved to " + path);
+        return ResponseEntity.ok("Processed and queued file UUID: " + fileUuid);
     }
 
-    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadToS3(
-            @RequestParam ("file")MultipartFile file,
-            @RequestParam (value = "bucketName", defaultValue = "fileconverter") String bucketName
-    ) {
-        try {
-            String presignedUrl = fileUploadingService.uploadToS3(file, bucketName);
-            return ResponseEntity.ok(Map.of(
-                    "message", "File uploaded successfully",
-                    "url", presignedUrl
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "error", e.getMessage()
-            ));
-        }
-    }
 }
 
 

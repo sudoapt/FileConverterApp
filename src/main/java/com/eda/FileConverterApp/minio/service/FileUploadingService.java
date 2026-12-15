@@ -1,17 +1,17 @@
 package com.eda.FileConverterApp.minio.service;
 
+import com.eda.FileConverterApp.dto.CookedFileDto;
+import com.eda.FileConverterApp.model.OutboxRecord;
+import com.eda.FileConverterApp.repository.OutboxRepository;
 import com.eda.FileConverterApp.utils.PresignedDownloadUrl;
-import io.minio.BucketExistsArgs;
-import io.minio.MakeBucketArgs;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
+import io.minio.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.UUID;
 
 @Slf4j
@@ -20,36 +20,54 @@ import java.util.UUID;
 public class FileUploadingService {
     private final MinioClient minioClient;
     private final PresignedDownloadUrl presignedDownloadUrl;
+    private final OutboxRepository outboxRepository;
 
-    @Value("${app.storage.cookedfiles-dir}") String cookedS3Path;
+    @Value("${spring.minio.bucket}")
+    String bucketName;
+
+    @Value("${app.kafka.topics.convertedUrls}")
+    String cookedTopic;
 
 
-    public String uploadToS3(MultipartFile file, String bucketName) throws Exception {
-
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File cannot be empty");
+    @Transactional
+    public void uploadToS3AndQue(CookedFileDto cookedFileDto) throws Exception {
+        if (cookedFileDto == null || cookedFileDto.fileUuid() == null || cookedFileDto.filePath() == null) {
+            throw new IllegalArgumentException("RawFileRecord, fileUuid, and filePath must be provided");
         }
 
-        boolean bucketExists = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
 
-        if (!bucketExists) {
-            minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
-        }
+        UUID fileUUID = cookedFileDto.fileUuid();
+        Path filePath = cookedFileDto.filePath();
+        String fileName = filePath.getFileName().toString();
 
-        String key = UUID.randomUUID() + "." + file.getOriginalFilename();
 
-        try (InputStream stream = file.getInputStream()) {
-            minioClient.putObject(PutObjectArgs.builder()
-                    .bucket(bucketName)
-                    .object(key)
-                    .stream(stream, file.getSize(), -1L)
-                    .contentType(file.getContentType())
-                    .build());
+        try {
+            boolean bucketExists = minioClient.bucketExists(
+                    BucketExistsArgs.builder().bucket(bucketName).build()
+            );
 
-            String presignedUrl = presignedDownloadUrl.makeUrl(key, bucketName);
-            log.info("Uploaded {} (size: {}) to the bucket {}.\nReusable URL: {}.", key, file.getSize(), bucketName, presignedUrl);
+            if (!bucketExists) {
+                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
+            }
 
-            return presignedUrl;
+            minioClient.uploadObject(
+                    UploadObjectArgs.builder()
+                            .bucket(bucketName)
+                            .object(fileName)
+                            .filename(filePath.toString())
+                            .build()
+            );
+
+
+            String presignedUrl = presignedDownloadUrl.makeUrl(fileName, bucketName);
+
+            OutboxRecord record = new OutboxRecord(fileUUID, cookedTopic, presignedUrl);
+
+            log.info("The {} is uploaded to the bucket {}.\nReusable URL: {}.", fileName, bucketName, presignedUrl);
+            log.info("Event with the uuid {} is saved to outbox", fileUUID);
+            outboxRepository.save(record);
+
+//            return presignedUrl;
         } catch (Exception e) {
             throw  new RuntimeException("Failed to upload the file to the S3 storage: " + e);
         }

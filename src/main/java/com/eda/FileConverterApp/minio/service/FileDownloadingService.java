@@ -1,5 +1,6 @@
 package com.eda.FileConverterApp.minio.service;
 
+import com.eda.FileConverterApp.dto.CookedFileDto;
 import com.eda.FileConverterApp.model.InboxRecord;
 import com.eda.FileConverterApp.repository.InboxRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +24,15 @@ import java.util.UUID;
 public class FileDownloadingService {
 
     private final InboxRepository inboxRepository;
+    private final FileConversionService converter;
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Value("${app.storage.rawfiles-dir}") String rawS3Path;
 
+
+
     @Transactional
-    public void checkAndDownloadFromS3(String presignedUrl)
+    public CookedFileDto checkAndDownloadFromS3(String presignedUrl)
             throws Exception {
 
         URI uri = URI.create(presignedUrl);
@@ -43,17 +47,21 @@ public class FileDownloadingService {
 
         if (inboxRepository.existsById(fileUuid)) {
             log.info("{} is already seen. Aborting downloading.", fileUuid);
-            return;
+            return null;
         }
 
-        fetchFromS3(uri, rawFileName);
+        Path rawFile = fetchFromS3(uri, rawFileName);
+        Path cookedFile = converter.convertFile(rawFile);
 
+        // decouple i/o load from here
         inboxRepository.save(new InboxRecord(fileUuid));
         log.info("New uuid added to inbox: {}", fileUuid);
-
+        CookedFileDto cookedFileDto = new CookedFileDto(fileUuid, cookedFile);
+        log.info("Cooked file data: {}", cookedFileDto);
+        return cookedFileDto;
     }
 
-    private void fetchFromS3(URI uri, String filename) throws IOException, InterruptedException {
+    private Path fetchFromS3(URI uri, String filename) throws IOException, InterruptedException {
         Path destinationFile = Path.of(rawS3Path).resolve(filename);
 
         HttpRequest request = HttpRequest.newBuilder()
@@ -68,7 +76,8 @@ public class FileDownloadingService {
         if (response.statusCode() != 200) {
             throw new RuntimeException("Failed to download file. HTTP status: " + response.statusCode());
         }
-    }
 
+        return destinationFile;
+    }
 
 }
