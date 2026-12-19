@@ -1,21 +1,17 @@
 package com.eda.FileConverterApp.minio.service;
 
-import com.eda.FileConverterApp.dto.CookedFileDto;
-import com.eda.FileConverterApp.model.InboxRecord;
-import com.eda.FileConverterApp.repository.InboxRepository;
+import io.minio.DownloadObjectArgs;
+import io.minio.MinioClient;
+import io.minio.errors.MinioException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.UUID;
 
 
 @Slf4j
@@ -23,59 +19,45 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FileDownloadingService {
 
-    private final InboxRepository inboxRepository;
     private final FileConversionService converter;
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final MinioClient minioClient;
 
-    @Value("${app.storage.rawfiles-dir}") String rawS3Path;
+    @Value("${app.storage.rawfiles-dir}")
+    String rawS3Path;
 
 
 
-    @Transactional
-    public CookedFileDto checkAndDownloadFromS3(String presignedUrl)
-            throws Exception {
 
-        URI uri = URI.create(presignedUrl);
-        String rawFileName = Path.of(uri.getPath()).getFileName().toString();
-
-        int firstDot = rawFileName.indexOf('.');
-        if (firstDot <= 0) {
-            throw new IllegalArgumentException("Invalid filename format: " + rawFileName);
-        }
-
-        UUID fileUuid = UUID.fromString(rawFileName.substring(0, firstDot));
-
-        if (inboxRepository.existsById(fileUuid)) {
-            log.info("{} is already seen. Aborting downloading.", fileUuid);
-            return null;
-        }
-
+    public Path processRawFile(URI uri, String rawFileName) throws Exception {
         Path rawFile = fetchFromS3(uri, rawFileName);
-        Path cookedFile = converter.convertFile(rawFile);
+        try{
 
-        // decouple i/o load from here
-        inboxRepository.save(new InboxRecord(fileUuid));
-        log.info("New uuid added to inbox: {}", fileUuid);
-        CookedFileDto cookedFileDto = new CookedFileDto(fileUuid, cookedFile);
-        log.info("Cooked file data: {}", cookedFileDto);
-        return cookedFileDto;
+            return converter.convertFile(rawFile);
+        } finally {
+            Files.deleteIfExists(rawFile);
+        }
     }
 
-    private Path fetchFromS3(URI uri, String filename) throws IOException, InterruptedException {
-        Path destinationFile = Path.of(rawS3Path).resolve(filename);
+    private Path fetchFromS3(URI uri, String filename) throws MinioException, IOException {
+        // uri.getPath() -> "/fileconverter/11ceacc8-77f3-4f0b-ad04-5ce27ebbb673.txt"
+        String[] parts = uri.getPath().substring(1).split("/", 2);
+        String bucket = parts[0];
+        String objectKey = parts[1];
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(uri)
-                .GET()
-                .build();
+        // Extract just the file name ("11ceacc8-77f3-4f0b-ad04-5ce27ebbb673.txt")
+        String cleanFileName = Path.of(objectKey).getFileName().toString();
 
-        HttpResponse<Path> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofFile(destinationFile));
+        Path targetDir = Path.of(rawS3Path);
+        Files.createDirectories(targetDir); // Prevents NoSuchFileException if folder doesn't exist
+        Path destinationFile = targetDir.resolve(cleanFileName);
 
-        if (response.statusCode() != 200) {
-            throw new RuntimeException("Failed to download file. HTTP status: " + response.statusCode());
-        }
+        minioClient.downloadObject(
+                DownloadObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(objectKey)
+                        .filename(destinationFile.toString())
+                        .overwrite(true)
+                        .build());
 
         return destinationFile;
     }

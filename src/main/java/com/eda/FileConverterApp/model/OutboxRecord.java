@@ -35,6 +35,11 @@ public class OutboxRecord {
     @Column(name = "published_at")
     private Timestamp publishedAt;
 
+    @Setter
+    @Column(name = "retry_count", nullable = false)
+    private int retryCount = 0;
+
+
     public OutboxRecord(UUID eventUUID, String kafkaTopic, String payload) {
         this.eventUUID = eventUUID;
         this.kafkaTopic = kafkaTopic;

@@ -19,7 +19,10 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
+      group-id: file-converter
       auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 app:
   storage:
@@ -29,6 +32,11 @@ app:
     topics:
       file-uploads: rawFileS3Locations
       convertedUrls: cookedFileS3Locations
+  scheduling:
+    delay: 2000
+  outbox:
+    batch-size: 50
+    max-retries: 5
 
 logging:
   level:
