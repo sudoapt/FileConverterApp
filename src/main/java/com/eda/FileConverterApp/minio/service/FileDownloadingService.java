@@ -32,7 +32,7 @@ public class FileDownloadingService {
         Path rawFile = fetchFromS3(uri, rawFileName);
         try{
 
-            return converter.convertFile(rawFile);
+            return converter.convertToPdf(rawFile);
         } finally {
             Files.deleteIfExists(rawFile);
         }
