@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 
 @Slf4j
@@ -28,7 +29,7 @@ public class FileDownloadingService {
 
 
 
-    public Path processRawFile(URI uri, String rawFileName) throws Exception {
+    public List<Path> processRawFile(URI uri, String rawFileName) throws Exception {
         Path rawFile = fetchFromS3(uri, rawFileName);
         try{
 

@@ -25,8 +25,14 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 app:
+  supported-extensions:
+    - txt
+    - png
+    - jpg
+    - zip
   storage:
     rawfiles-dir: /home/nomad/Dev/data/fromS3
+    rawfiles-temp-dir: /home/nomad/Dev/data/fromS3/temp
     cookedfiles-dir: /home/nomad/Dev/data/toS3
   kafka:
     topics:

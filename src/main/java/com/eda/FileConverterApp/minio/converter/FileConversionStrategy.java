@@ -1,12 +1,15 @@
 package com.eda.FileConverterApp.minio.converter;
 
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 public interface FileConversionStrategy {
-    // define supported extensions for a certain implementation
+
     Set<String> supportedExtensions();
 
-    // make an actual conversion
-    Path convert(Path rawFilePath);
+    List<Path> convert(Path rawFilePath) throws IOException;
 }

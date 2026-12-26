@@ -1,16 +1,22 @@
 package com.eda.FileConverterApp.minio.service;
 
 import com.eda.FileConverterApp.dto.CookedFileDto;
+import com.eda.FileConverterApp.dto.UnsupportedExtensionDto;
+import com.eda.FileConverterApp.exceptions.UnsupportedFileExtensionException;
 import com.eda.FileConverterApp.model.OutboxRecord;
 import com.eda.FileConverterApp.repository.InboxRepository;
-import com.eda.FileConverterApp.repository.OutboxRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -22,6 +28,10 @@ public class FileProcessingManager {
     private final FileUploadingService fileUploadingService;
     private final InboxRepository inboxRepository;
     private final IdempotencyProviderService idempotencyProviderService;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
+    @Value("${app.kafka.topics.convertedUrls}")
+    String cookedTopic;
 
 
     @KafkaListener(topics = "${app.kafka.topics.file-uploads}", groupId = "${spring.kafka.consumer.group-id}")
@@ -41,33 +51,23 @@ public class FileProcessingManager {
             return;
         }
 
-        // download from s3 and convert
-        Path processedFilePath = fileDownloadingService.processRawFile(uri, message);
+        try {
+            List<Path> processedFilePath = fileDownloadingService.processRawFile(uri, message);
+            for (Path path : processedFilePath) {
+                CookedFileDto cookedFileDto = new CookedFileDto(fileUuid, path);
+                OutboxRecord outboxRecord = fileUploadingService.uploadToS3(cookedFileDto);
+                idempotencyProviderService.OutboxFileUUID(outboxRecord);
 
-        CookedFileDto cookedFileDto = new CookedFileDto(fileUuid, processedFilePath);
-        //
-        // upload to s3
-        OutboxRecord outboxRecord = fileUploadingService.uploadToS3(cookedFileDto);
-        // @Transcational inbox converted uuid and outbox (created_at)
+            }
+        } catch (UnsupportedFileExtensionException ex) {
+            UnsupportedExtensionDto dto = ex.getExceptionDto();
+
+            String jsonPayload = objectMapper.writeValueAsString(dto);
+            kafkaTemplate.send(cookedTopic, dto.filename(), jsonPayload);
+        }
         idempotencyProviderService.InboxFileUUID(fileUuid);
-        idempotencyProviderService.OutboxFileUUID(outboxRecord);
-        // push to kafka
-        // outbox created_at
-        // made by OutboxRelay
 
 
     }
-
-//    public UUID convertingProcessPipeline(String presignedUrl) throws Exception {
-//        CookedFileDto cookedFileDto = fileDownloadingService.checkAndDownloadFromS3(presignedUrl);
-//        if (cookedFileDto == null) {
-//            return null;
-//        }
-//
-//        UUID fileUuid = cookedFileDto.fileUuid();
-//        fileUploadingService.uploadToS3AndQue(cookedFileDto);
-//
-//        return fileUuid;
-//    }
 
 }

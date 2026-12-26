@@ -6,10 +6,11 @@ import io.minio.MinioClient;
 import io.minio.errors.MinioException;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
 
-@Configuration
+@Component
 @AllArgsConstructor
 public class PresignedDownloadUrl {
 

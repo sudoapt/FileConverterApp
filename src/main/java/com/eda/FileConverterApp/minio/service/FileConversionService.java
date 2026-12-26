@@ -1,9 +1,13 @@
 package com.eda.FileConverterApp.minio.service;
 
+import com.eda.FileConverterApp.dto.UnsupportedExtensionDto;
+import com.eda.FileConverterApp.exceptions.UnsupportedFileExtensionException;
 import com.eda.FileConverterApp.minio.converter.FileConversionStrategy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import javax.swing.*;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -26,21 +30,40 @@ public class FileConversionService {
         }
     }
 
-    public Path convertToPdf(Path file) {
-        String extension = extractExtension(file);
+    public List<Path> convertToPdf(Path file) throws IOException {
+        FileInfo fileInfo = extractFileInfo(file);
+        String filename = fileInfo.filename();
+        String extension = fileInfo.extension();
 
         FileConversionStrategy strategy = strategyMap.get(extension.toLowerCase());
         if (strategy == null) {
-            throw new UnsupportedOperationException("Unsupported extension: " + extension);
+            String message = String.format("Unsupported extension: %s. Allowed extensions are: %s",
+                    extension, filename);
+            UnsupportedExtensionDto dto = UnsupportedExtensionDto.of(
+                    filename,
+                    extension,
+                    "UNSUPPORTED_FILE_EXTENSION",
+                    message);
+            throw new UnsupportedFileExtensionException(dto);
+
         }
 
         return strategy.convert(file);
     }
 
-    private String extractExtension(Path file) {
+    public record FileInfo(String filename, String extension) {}
+
+    private FileInfo extractFileInfo(Path file) {
         String name = file.getFileName().toString();
         int lastDot = name.lastIndexOf('.');
-        return (lastDot == -1) ? "" : name.substring(lastDot + 1);
+
+        if (lastDot == -1) {
+            return new FileInfo(name, "");
+        }
+
+        String filename = name.substring(0, lastDot);
+        String extension = name.substring(lastDot + 1);
+        return new FileInfo(filename, extension);
     }
 
 

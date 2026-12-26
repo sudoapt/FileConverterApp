@@ -19,7 +19,6 @@ public class FileToPdfConverter {
 
     @Value("${app.storage.cookedfiles-dir}")
     private Path cookedDir;
-    private final FileUploadingService fileUploadingService;
 
     public Path convertToPdf(Path filePath) {
         String fileName = filePath.getFileName().toString();
