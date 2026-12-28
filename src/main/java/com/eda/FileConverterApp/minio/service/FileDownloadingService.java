@@ -1,5 +1,6 @@
 package com.eda.FileConverterApp.minio.service;
 
+import com.eda.FileConverterApp.exceptions.UnsupportedFileExtensionException;
 import io.minio.DownloadObjectArgs;
 import io.minio.MinioClient;
 import io.minio.errors.MinioException;
@@ -29,10 +30,9 @@ public class FileDownloadingService {
 
 
 
-    public List<Path> processRawFile(URI uri, String rawFileName) throws Exception {
+    public List<Path> processRawFile(URI uri, String rawFileName) throws UnsupportedFileExtensionException, MinioException, IOException {
         Path rawFile = fetchFromS3(uri, rawFileName);
         try{
-
             return converter.convertToPdf(rawFile);
         } finally {
             Files.deleteIfExists(rawFile);

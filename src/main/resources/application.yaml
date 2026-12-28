@@ -23,13 +23,10 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
 app:
-  supported-extensions:
-    - txt
-    - png
-    - jpg
-    - zip
   storage:
     rawfiles-dir: /home/nomad/Dev/data/fromS3
     rawfiles-temp-dir: /home/nomad/Dev/data/fromS3/temp

@@ -1,7 +1,5 @@
 package com.eda.FileConverterApp.minio.converter;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
